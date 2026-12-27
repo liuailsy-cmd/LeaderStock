@@ -1,0 +1,8 @@
+node_modules/
+__pycache__/
+.test-pi/
+data/*.sqlite*
+data/users/
+.env
+.env.*
+!.env.example
