@@ -1,0 +1,34 @@
+.plain .reportPart{margin:22px 0;min-width:0;line-height:1.8;overflow-wrap:anywhere}
+.plain .reportPart>h2:first-child{margin:0 0 10px;font-size:18px;letter-spacing:.03em}
+.reportPart>p:last-child{margin-bottom:0}
+.reportPart.conclusion,.reportPart.risk,.reportPart.coverage{padding:16px 20px;border-radius:12px;background:#f5f7fc}
+.reportPart.conclusion{background:#f0f4ff;border-left:4px solid #485ce4}
+.reportPart.conclusion>h2{color:#3247bd}
+.reportPart.risk{background:#fff6ea;border-left:4px solid #d5892b}
+.reportPart.risk>h2{color:#95500d}
+.plain .scroll{width:100%;max-width:100%;overflow:auto;margin:14px 0;border:1px solid var(--line);border-radius:10px}
+.plain .scroll table{width:100%;margin:0;font-size:14px;font-variant-numeric:tabular-nums;line-height:1.6}
+.plain .scroll th{background:#eef2fc;color:#394a70}
+.plain .scroll tr:nth-child(even){background:#f8faff}
+.plain .scroll td:first-child{font-weight:600}
+.plain .scroll :is(td,th){padding:10px 12px;min-width:92px;position:static}
+.reportPlot{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:12px;background:white;color:#233453;break-inside:avoid;font-size:14px;font-variant-numeric:tabular-nums;print-color-adjust:exact}
+.reportPlot figcaption,.breadthKey{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+.reportPlot figcaption{font-weight:650;justify-content:space-between;margin-bottom:12px}
+.reportPlot small{color:#61708d;font-weight:400}
+.reportPlot details{margin-top:12px;color:#4053b9}
+.reportPlot summary{cursor:pointer}
+.reportPlot .scroll table{color:#233453}
+.breadthTrack{display:flex;height:14px;overflow:hidden;border-radius:6px;margin-bottom:10px}
+.breadthKey i{display:inline-block;border-radius:50%;width:9px;height:9px;margin-right:6px}
+.reportPlot .rising{background:#d54a4c}
+.reportPlot .flat{background:#98a4ba}
+.reportPlot .falling,.comparison i.negative{background:#13836c}
+.reportPlot .unknown{background:#e1e6f0}
+.comparison{display:grid;grid-template-columns:minmax(72px,28%) 1fr minmax(68px,auto);align-items:center;gap:10px;margin:7px 0}
+.comparison>div{height:11px;background:#f0f3fa;position:relative;border-radius:3px}
+.comparison i,.comparison b{position:absolute;height:100%;border-radius:3px}
+.comparison b{width:1px;background:#758199}
+.comparison i.positive{background:#5366df}
+.comparison strong{text-align:right}
+@media(max-width:540px){.plain .reportPart:not(.analysis),.reportPlot{padding:12px}.comparison{font-size:12px;gap:6px}.breadthKey{gap:4px 9px}}

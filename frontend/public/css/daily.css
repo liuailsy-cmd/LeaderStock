@@ -1,0 +1,8 @@
+#dailyPanel{width:min(850px,100%)}
+#dailyPanel .row{flex-wrap:wrap;gap:12px}
+#dailyBody{overflow-wrap:anywhere;line-height:1.85}
+#dailyNotice{margin:auto;width:min(410px,calc(100% - 32px));height:fit-content;max-height:90vh;padding:28px;border-radius:18px;box-shadow:0 18px 64px #11244626}
+#dailyNotice small{font-weight:600;color:#4053d0}
+#dailyNotice h2{margin:14px 0 8px;font-size:22px}
+#dailyNotice p{margin:0 0 24px;line-height:1.7;color:#526381}
+#dailyNotice form{display:flex;justify-content:flex-end;gap:10px}

@@ -1,0 +1,16 @@
+{
+  "backend": "sdk",
+  "backfill_backend": "cli",
+  "thinking_level": "medium",
+  "context_window_tokens": 1024000,
+  "max_output_tokens": 102400,
+  "analysis_timeout_seconds": 1800,
+  "tool_timeout_seconds": 180,
+  "permission_timeout_seconds": 120,
+  "sdk_startup_seconds": 20,
+  "sdk_shutdown_seconds": 2,
+  "sdk_idle_seconds": 600,
+  "sdk_retry_enabled": false,
+  "max_concurrent_sessions": 4,
+  "daily_idle_seconds": 1
+}

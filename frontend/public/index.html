@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>研究对话 · LeaderStock</title><link rel="stylesheet" href="/assets/css/base.css"><link rel="stylesheet" href="/assets/css/chat.css?v=20261230c">
+<script defer src="/assets/js/utils.js?v=20261230c"></script>
+<script defer src="/assets/js/state.js?v=20261230c"></script>
+<script defer src="/assets/js/api.js?v=20261230c"></script>
+<script defer src="/assets/components/tables.js?v=20261230c"></script>
+<script defer src="/assets/components/charts.js?v=20261230c"></script>
+<script defer src="/assets/pages/tasks.js?v=20261230c"></script>
+<script defer src="/assets/pages/market.js?v=20261230c"></script>
+<link rel="stylesheet" href="/assets/css/report.css?v=20261230c">
+<script defer src="/assets/components/readable.js?v=20261230c"></script>
+<script defer src="/assets/components/reportPlots.js?v=20261230c"></script>
+<script defer src="/assets/components/report.js?v=20261230c"></script>
+<script defer src="/assets/components/interaction.js"></script>
+<script defer src="/assets/components/sources.js?v=20261230d"></script>
+<script defer src="/assets/components/writer.js"></script>
+<link rel="stylesheet" href="/assets/css/activity.css?v=20261230d">
+<script defer src="/assets/components/activity.js?v=20261230c"></script>
+<script defer src="/assets/pages/skills.js?v=20261230c"></script>
+<script defer src="/assets/pages/chat.js?v=20261230c"></script>
+<script defer src="/assets/pages/memory.js?v=20261230c"></script>
+<script defer src="/assets/pages/daily.js?v=20261230c"></script>
+<link rel="stylesheet" href="/assets/css/daily.css?v=20261230c">
+</head>
+<body>
+
+<div id="shell">
+<div id="rail"><a href="/v3" class="brand"><svg viewBox="0 0 34 34"><rect width="34" height="34" rx="9" fill="#4659eb"/><path d="M8 23V14m6 11V17m6 5V11m6 7V7" stroke="white" stroke-width="3.5" stroke-linecap="round"/></svg>LeaderStock</a>
+<button id="newChat" class="primary"><i data-icon="plus"></i>新建对话</button>
+<button id="overview"><i data-icon="chart"></i>市场概览</button>
+<button id="dailyOpen"><i data-icon="report"></i>真龙日报</button>
+<button id="tasksOpen"><i data-icon="pulse"></i>定时任务</button>
+<button id="memOpen"><i data-icon="pulse"></i>研究记忆</button>
+<button id="skills"><i data-icon="report"></i>我的 Skills</button>
+<div class="sideLabel">最近对话</div><div id="threads"></div>
+<div class="account"><button id="logout">退出登录</button></div></div>
+<button id="shade" aria-label="收起侧边栏"></button>
+<div id="chatLayout">
+<div class="topline"><button id="menu" aria-label="展开侧边栏"><i data-icon="menu"></i></button><strong id="topic">新对话</strong><span class="spacer"></span><button id="who" title="查看我的 Skills">用户</button>
+<input type="date" id="day" aria-label="研究日期" list="dates"><datalist id="dates"></datalist></div>
+<div id="scroll"><div id="progressStatus" class="srOnly" role="status" aria-live="polite" aria-atomic="true"></div><div id="messages"></div>
+<section id="welcome">
+<div class="hero"><svg viewBox="0 0 98 56" aria-hidden="true"><path d="M3 43L19 31L34 38L52 16L69 25L93 5" fill="none" stroke="#aebaff" stroke-width="2.6"/><g stroke="#4659eb" stroke-width="7" stroke-linecap="round"><path d="M18 47V39M36 48V44M54 44V25M72 43V32M90 37V16"/></g></svg></div>
+<h1>今天想研究什么？</h1><p>选择一个研究方向，或直接输入你的问题。</p>
+<div id="suggestions">
+<button type="button"><i data-icon="report"></i><span><strong>龙头报告</strong><small>找出领涨方向，比较候选股与主要对手</small></span></button>
+<button type="button"><i data-icon="chart"></i><span><strong>当前龙头未来几天上涨评分</strong><small>查看未来 1、3、5 个交易日的评分与风险</small></span></button>
+</div></section></div>
+<div id="compose"><form id="ask"><textarea id="question" rows="2" required maxlength="2000" aria-label="研究问题" placeholder="输入问题，或直接说「分析本周龙头」…"></textarea>
+<div class="actions">
+<label class="processSetting">思考过程 <select id="processMode" aria-label="思考过程显示方式"><option value="auto">自动折叠</option><option value="open">始终展开</option><option value="hide">始终隐藏</option></select></label><span class="spacer"></span>
+<button type="button" id="cancelRun" hidden>停止</button><button id="send" class="primary" aria-label="发送"><i data-icon="send"></i></button></div></form>
+<small id="provider">读取模型配置…</small><div id="userNotice" role="status"></div><div id="statusNotice" role="status"></div><div id="alert" role="status"></div></div>
+</div></div>
+<dialog id="dailyPanel" aria-labelledby="dailyTitle">
+<section class="heading"><h1 id="dailyTitle">真龙日报</h1><button id="dailyClose" aria-label="关闭日报">×</button></section>
+<div class="row"><select id="dailyDates" aria-label="日报日期" hidden></select><small id="dailySnapshot"></small></div>
+<p id="dailyStatus" role="status"></p><article id="dailyBody" class="plain"></article>
+</dialog>
+<dialog id="dailyNotice" aria-labelledby="dailyHeadline" aria-describedby="dailyDescription">
+<small>LeaderStock · 真龙日报</small>
+<h2 id="dailyHeadline">新一期日报已发布</h2><p id="dailyDescription"></p>
+<form method="dialog"><button value="later">稍后再看</button><button class="primary" value="open">查看日报</button></form>
+</dialog>
+<dialog id="tasks" aria-labelledby="tasksTitle">
+<section class="heading"><h1 id="tasksTitle">定时任务</h1><button id="tasksClose" aria-label="关闭定时任务">×</button></section>
+<small>北京时间 · 采集结束后每隔 30 分钟补采缺项，最多重试 5 次。日报每天只执行一次。</small>
+<div id="taskNotice" role="status"></div><div id="taskResult" role="status">读取任务中…</div>
+</dialog>
+<dialog id="market" aria-label="市场概览">
+<section class="heading"><div><h1>市场概览</h1><small id="dateText">正在读取行情库…</small></div><div class="controls">
+<button class="primary" id="refresh">刷新本地行情</button><button id="exitMarket" aria-label="关闭市场概览">×</button></div></section>
+<div id="notice" role="status"></div>
+<div id="indices"></div>
+<div class="layout"><div class="panel ranking"><div class="tabs"><button class="active" data-tab="ranking">龙头潜力榜</button><button data-tab="board">连板梯队</button><button data-tab="sectors">行业强度</button><span class="spacer"></span><button id="config">调权重</button></div>
+<form hidden id="weights">技术<input aria-label="技术" type="number" min="0" name="technical">财务<input aria-label="财务" type="number" min="0" name="financial">资金<input aria-label="资金" type="number" min="0" name="flow"><button>重新筛选</button></form>
+<div id="summary"></div><div id="list"></div></div>
+<aside><div class="panel"><h2>市场情绪</h2><div id="mood"></div></div>
+<button id="sources">查看数据来源与缓存</button></aside></div>
+</dialog>
+<dialog id="drawer"><div class="row"><h2 id="drawerTitle">行情详情</h2><button id="close" aria-label="关闭">×</button></div>
+<div id="result"></div></dialog>
+<dialog id="library"><div class="row"><h2>我的 Skills</h2><button id="closeSkills" aria-label="关闭技能">×</button></div>
+<p id="owner"></p><div id="skillList"></div>
+<div id="legacy" hidden><p>检测到这台浏览器上未归属的旧对话。仅在确认这些记录属于当前用户时导入。</p><button id="importChats">导入到当前用户</button></div>
+</dialog>
+<dialog id="memPanel">
+<div class="row"><h2>研究记忆</h2><button id="memClose" aria-label="关闭研究记忆">×</button></div>
+<p id="memOwner"></p><div id="memSections"></div>
+<footer><span id="memFeedback" role="status"></span><button class="primary" id="memSave">保存技能规则</button></footer>
+</dialog>
+<aside id="sourcePreview" popover="manual" aria-hidden="true"></aside>
+<dialog id="sourceInfo" aria-labelledby="sourceHeading">
+<button id="sourceClose" aria-label="关闭来源详情">×</button><small id="sourceDomain"></small>
+<h2 id="sourceHeading"></h2><p id="sourceSummary"></p>
+<div id="sourceData" aria-live="polite"></div>
+<a id="sourceLink" target="_blank" rel="noopener noreferrer"></a></dialog>
+<dialog id="researchCheck" aria-labelledby="checkTitle" aria-describedby="checkPrompt">
+<form id="checkForm">
+<h2 id="checkTitle"></h2>
+<p id="checkPrompt"></p>
+<textarea id="checkAnswer" aria-label="补充需求" placeholder="补充研究对象、时间或其他要求" maxlength="500" rows="3"></textarea>
+<small id="checkHint"></small>
+<p role="alert" id="checkError"></p>
+<footer><button type="button" id="checkDecline"></button><button class="primary" id="checkAccept"></button></footer>
+</form></dialog>
+</body></html>

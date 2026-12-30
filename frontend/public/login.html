@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · LeaderStock</title>
+<link rel="stylesheet" href="/assets/css/login.css">
+<script defer src="/assets/pages/login.js"></script>
+</head>
+<body>
+<main>
+ <header><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#4659eb"/><path d="M9 25V15m6 11V18m6 4V12m6 5V8" stroke="white" stroke-width="3.5" stroke-linecap="round"/></svg>LeaderStock</header>
+ <h1 id="title">登录研究账号</h1>
+ <form id="login" method="post" action="/api/v3/login">
+  <label>账号<input name="name" autocomplete="username" placeholder="输入账号" required autofocus></label>
+  <label id="activation" hidden>一次性激活码<input name="code" autocomplete="off" disabled>
+   <small>在项目的 database/data/activation/ 目录中打开与账号同名的 .txt 文件。</small></label>
+  <label><span id="passwordLabel">密码</span><input name="password" type="password" autocomplete="current-password" placeholder="输入密码" required></label>
+  <p id="error" role="alert"></p>
+  <button id="submitLogin" type="submit">登录</button>
+  <button id="toggle" type="button">首次使用？设置密码</button>
+ </form>
+</main>
+</body></html>
