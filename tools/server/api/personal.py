@@ -1,4 +1,5 @@
 from datetime import date
+from threading import Lock
 from fastapi import Request
 from tools.server.api.auth import install_auth
 from pydantic import BaseModel, Field
@@ -16,7 +17,16 @@ class ImportRequest(BaseModel):
 
 def install(app, users, directory=USERS):
     profiles = {name:Profile(name,directory) for name in dict.fromkeys(users) if name!="system"}
-    install_auth(app,profiles,directory)
+    lock = Lock()
+
+    def profile_for(name):
+        # Only called for a valid session. Never create a profile from an unverified login name.
+        with lock:
+            if name not in profiles:
+                profiles[name] = Profile(name,directory)
+            return profiles[name]
+
+    install_auth(app,profiles,directory,profile_for)
 
     def current(request: Request):
         return request.state.profile

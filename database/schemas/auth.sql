@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS accounts(
     password_hash BLOB,
     failures INTEGER NOT NULL DEFAULT 0,
     retry_at INTEGER NOT NULL DEFAULT 0,
+    disabled INTEGER NOT NULL DEFAULT 0 CHECK(disabled IN (0,1)),
     daily_seen TEXT
 );
 CREATE TABLE IF NOT EXISTS login_sessions(

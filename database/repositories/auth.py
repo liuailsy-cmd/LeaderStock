@@ -27,16 +27,60 @@ class Accounts:
         with closing(self.connect()) as c,c:
             initialize(c,"auth")
             c.execute("BEGIN IMMEDIATE")
-            if "daily_seen" not in {r["name"] for r in c.execute("PRAGMA table_info(accounts)")}:
+            columns = {r["name"] for r in c.execute("PRAGMA table_info(accounts)")}
+            if "disabled" not in columns:
+                c.execute("ALTER TABLE accounts ADD COLUMN disabled INTEGER NOT NULL DEFAULT 0 CHECK(disabled IN (0,1))")
+            if "daily_seen" not in columns:
                 c.execute("ALTER TABLE accounts ADD COLUMN daily_seen TEXT")
             for name in names:
                 file = self.code_file(name)
-                row = c.execute("SELECT password_hash FROM accounts WHERE name=?",(name,)).fetchone()
-                if row and (row[0] or file.exists()):
+                row = c.execute("SELECT password_hash,disabled FROM accounts WHERE name=?",(name,)).fetchone()
+                if row and (row["disabled"] or row["password_hash"] or file.exists()):
                     continue
                 code = secrets.token_urlsafe(18)
                 file.write_text(code,encoding="utf8")
-                c.execute("INSERT OR REPLACE INTO accounts(name,activation_hash) VALUES(?,?)",(name,digest(code)))
+                c.execute("""INSERT INTO accounts(name,activation_hash) VALUES(?,?)
+                             ON CONFLICT(name) DO UPDATE SET activation_hash=excluded.activation_hash""",
+                          (name,digest(code)))
+
+    def list_users(self):
+        with closing(self.connect()) as c:
+            return [dict(r) for r in c.execute("""SELECT name,disabled,password_hash IS NOT NULL AS activated
+                                                  FROM accounts ORDER BY name""")]
+
+    @staticmethod
+    def validate_name(name):
+        if not re.fullmatch(r"[\w.-]{1,64}",name) or name.casefold()=="system" or name in (".",".."):
+            raise ValueError("账号限 1–64 个文字、数字、下划线、短横线或点，system 为保留账号。")
+
+    def set_password(self,name,password,*,create=False):
+        self.validate_name(name)
+        if not 10 <= len(password) <= 256 or not password.strip():
+            raise ValueError("密码长度应为 10–256 个字符，不能全为空格。")
+        salt = secrets.token_bytes(16)
+        hashed = derive(password,salt)
+        with closing(self.connect()) as c,c:
+            c.execute("BEGIN IMMEDIATE")
+            if create:
+                if any(r[0].casefold()==name.casefold() for r in c.execute("SELECT name FROM accounts")):
+                    raise ValueError("账号已存在，未修改密码。")
+                c.execute("INSERT INTO accounts(name,password_hash,salt) VALUES(?,?,?)",(name,hashed,salt))
+            else:
+                changed = c.execute("""UPDATE accounts SET password_hash=?,salt=?,activation_hash=NULL,
+                                       failures=0,retry_at=0 WHERE name=?""",(hashed,salt,name))
+                if not changed.rowcount:
+                    raise ValueError("账号不存在。")
+                c.execute("DELETE FROM login_sessions WHERE name=?",(name,))
+        if not create:
+            self.code_file(name).unlink(missing_ok=True)
+
+    def set_disabled(self,name,disabled):
+        self.validate_name(name)
+        with closing(self.connect()) as c,c:
+            if not c.execute("UPDATE accounts SET disabled=? WHERE name=?",(int(disabled),name)).rowcount:
+                raise ValueError("账号不存在。")
+            if disabled:
+                c.execute("DELETE FROM login_sessions WHERE name=?",(name,))
 
     def daily_seen(self,name):
         with closing(self.connect()) as c:
@@ -61,7 +105,7 @@ class Accounts:
         with closing(self.connect()) as c,c:
             c.execute("BEGIN IMMEDIATE")
             row = c.execute("SELECT * FROM accounts WHERE name=?",(name,)).fetchone()
-            if not row or row["retry_at"]>now:
+            if not row or row["disabled"] or row["retry_at"]>now or name.casefold()=="system":
                 return None
             first = row["password_hash"] is None
             if first:
@@ -91,7 +135,8 @@ class Accounts:
         if not token:
             return None
         with closing(self.connect()) as c:
-            row = c.execute("SELECT name FROM login_sessions WHERE token_hash=? AND expires>?",
+            row = c.execute("""SELECT name FROM login_sessions JOIN accounts USING(name)
+                               WHERE token_hash=? AND expires>? AND disabled=0 AND lower(name)!='system'""",
                             (digest(token),int(time.time()))).fetchone()
             return row[0] if row else None
 

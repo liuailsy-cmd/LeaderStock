@@ -10,8 +10,8 @@ COOKIE = "leaderstock_session"
 
 
 class LoginRequired:
-    def __init__(self,app,accounts,profiles):
-        self.app,self.accounts,self.profiles = app,accounts,profiles
+    def __init__(self,app,accounts,profile_for):
+        self.app,self.accounts,self.profile_for = app,accounts,profile_for
 
     async def __call__(self,scope,receive,send):
         if scope["type"]!="http":
@@ -23,11 +23,11 @@ class LoginRequired:
         if path not in ("/login","/api/v3/login","/assets/pages/login.js","/assets/css/login.css"):
             token = req.cookies.get(COOKIE)
             name = await run_in_threadpool(self.accounts.resolve,token)
-            if name not in self.profiles:
+            if name is None:
                 response = (RedirectResponse("/login",303) if path in ("/","/v3","/assets/index.html")
                             else JSONResponse({"detail":"请先登录"},401))
                 return await response(scope,receive,send)
-            req.state.profile = self.profiles[name]
+            req.state.profile = await run_in_threadpool(self.profile_for,name)
 
         async def private_send(message):
             if message["type"]=="http.response.start":
@@ -37,10 +37,10 @@ class LoginRequired:
         await self.app(scope,receive,private_send)
 
 
-def install_auth(app,profiles,directory):
+def install_auth(app,profiles,directory,profile_for):
     accounts = Accounts(USERS.parent if directory==USERS else directory,profiles)
     app.state.accounts = accounts
-    app.add_middleware(LoginRequired,accounts=accounts,profiles=profiles)
+    app.add_middleware(LoginRequired,accounts=accounts,profile_for=profile_for)
     app.add_middleware(TrustedHostMiddleware,allowed_hosts=["127.0.0.1","localhost","testserver"])
 
     @app.get("/login")
@@ -54,7 +54,7 @@ def install_auth(app,profiles,directory):
             raise HTTPException(400,"请检查登录信息")
         name = name.strip()
         try:
-            token = accounts.authenticate(name,password,code.strip()) if name in profiles else None
+            token = accounts.authenticate(name,password,code.strip())
         except ValueError as exc:
             raise HTTPException(400,str(exc)) from exc
         if not token:

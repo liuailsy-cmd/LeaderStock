@@ -78,6 +78,21 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18774:127.0.0.1:8774 tx-jianmu-0
 
 例如，将整轮分析延长至 15 分钟，只需把 `analysis_timeout_seconds` 改成 `900`。这不会改变模型单次输出上限或工具超时。全部时长均以秒为单位，使用正整数。未配置硅基流动时，模型和思考参数沿用本机 pi 的配置。
 
+## 终端账号管理
+
+在项目根目录运行，先用 list 核对环境及认证库路径。Windows 本地使用 `.\.venv\Scripts\python.exe -X utf8 -m testscript.manage_users list`。管理生产账号时先执行 `ssh tx-jianmu-01`，再运行下列命令，按需选择其中一项。
+
+```bash
+cd /home/ubuntu/project/LeaderStock
+.venv/bin/python -m testscript.manage_users list
+.venv/bin/python -m testscript.manage_users create zhangsan
+.venv/bin/python -m testscript.manage_users passwd zhangsan
+.venv/bin/python -m testscript.manage_users disable zhangsan
+.venv/bin/python -m testscript.manage_users enable zhangsan
+```
+
+新密码通过终端隐藏输入两次，长度 10–256 个字符。新账号直接登录，首次访问时建立独立用户库。改密、禁用均注销该账号的现有登录会话，不删除对话或技能。改密不会自动启用被禁用的账号。正在执行的请求不会因此强行终止。以上操作不需要重启，禁止操作 system。公网无注册或账号管理接口。命令只操作当前环境，发布和行情同步都不会复制账号信息。
+
 ## 用户登录
 
 首次运行后打开 [登录页](http://127.0.0.1:8774/login)，点击「首次使用？设置密码」。输入账号 local 或 tester，并使用本机 `database/data/activation/` 下对应的同名 .txt 文件中的一次性激活码。设置至少 10 个字符的密码，成功后激活码作废并移除。日常登录仅需账号与密码。连续输错 5 次暂停 5 分钟。登录有效期 12 小时，侧栏可退出登录。
