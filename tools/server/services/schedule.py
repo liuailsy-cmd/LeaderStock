@@ -134,9 +134,11 @@ async def scheduler(path,changed):
         await asyncio.sleep(30)
 
 
-def attach(app, path, enabled=True):
+def attach(app, path, enabled=True, daily_enabled=None):
+    if daily_enabled is None:
+        daily_enabled = enabled
     setup(path)
-    system = Profile("system",USERS if path==MARKET_DB else path.parent/"users") if enabled else None
+    system = Profile("system",USERS if path==MARKET_DB else path.parent/"users")
 
     @app.get("/api/v3/daily")
     def publication(request:Request, archive:bool=False):
@@ -177,16 +179,19 @@ def attach(app, path, enabled=True):
                 result["daily"]["progress"] = daily.readiness(c,datetime.now(ZONE))
         return result
 
-    if enabled:
+    if enabled or daily_enabled:
         async def start():
             changed = asyncio.Event()
-            app.state.scheduler = asyncio.create_task(scheduler(path,changed))
-            app.state.daily = asyncio.create_task(daily.scheduler(system,path,changed))
+            app.state.jobs = []
+            if enabled:
+                app.state.jobs.append(asyncio.create_task(scheduler(path,changed)))
+            if daily_enabled:
+                app.state.jobs.append(asyncio.create_task(daily.scheduler(system,path,changed)))
 
         async def stop():
-            app.state.scheduler.cancel()
-            app.state.daily.cancel()
-            await asyncio.gather(app.state.scheduler,app.state.daily, return_exceptions=True)
+            for job in app.state.jobs:
+                job.cancel()
+            await asyncio.gather(*app.state.jobs, return_exceptions=True)
 
         app.router.add_event_handler("startup", start)
         app.router.add_event_handler("shutdown", stop)

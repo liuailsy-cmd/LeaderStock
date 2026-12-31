@@ -1,0 +1,4 @@
+/testscript/*.sh text eol=lf
+/testscript/*.service text eol=lf
+
+/testscript/*.timer text eol=lf

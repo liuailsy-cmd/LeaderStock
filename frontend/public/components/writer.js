@@ -10,7 +10,7 @@ function reportWriter(t,box){
   t.writing=true;
   box.classList.remove('live');
   refreshActivity(box,t);
-  setExpanded(box,t,processMode()==='open');
+  setExpanded(box,t,false);
   output.innerHTML='<div class="writingLine"><span>正在生成回答</span><button type="button">跳过打字动画</button></div>'+
    sourceShelf(sources)+'<div class="plain writing" aria-busy="true"></div>';
   body=output.querySelector('.writing');
@@ -56,7 +56,7 @@ function reportWriter(t,box){
   clearTimeout(tick);
   tick=previous=visible=0;text='';body=null;output.replaceChildren();t.writing=false;
   box.classList.add('live');
-  setExpanded(box,t,processMode()!=='hide');
+  setExpanded(box,t,true);
  }
  return {
   push(delta){start();text+=delta;if(!tick)paint()},

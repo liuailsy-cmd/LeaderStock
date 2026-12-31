@@ -1,0 +1,11 @@
+[Unit]
+Description=LeaderStock database snapshot
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/project/LeaderStock
+UMask=0077
+NoNewPrivileges=yes
+ExecStart=/home/ubuntu/project/LeaderStock/.venv/bin/python -m testscript.backup

@@ -31,7 +31,8 @@ def main():
         if suite=="live":
             run(sys.executable,"-m","tools.market")
             return
-        env.update(PI_CODING_AGENT_DIR=tmp,PI_OFFLINE="1",SILICONFLOW_API_KEY="",
+        env.update(LEADER_ENV="development",LEADER_DATA_DIR=tmp,LEADER_DAILY="false",LEADER_SCHEDULER="false",
+                   PI_CODING_AGENT_DIR=tmp,PI_OFFLINE="1",SILICONFLOW_API_KEY="",
                    SILICONFLOW_MODEL="",METASO_API_KEY="",LEADER_AGENT="sdk")
         run(sys.executable,"-m","unittest","discover","-s","testscript","-t",".")
         run(sys.executable,"-m","testscript.memory_cases")

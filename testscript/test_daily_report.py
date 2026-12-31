@@ -111,6 +111,22 @@ class DailyReport(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(data["cli_messages"])
         self.assertFalse(Profile("local",self.root).chats())
 
+    async def test_explicit_rerun(self):
+        async def fake(*args):
+            yield dict(type="message_end",message=dict(role="assistant",stopReason="stop",
+                       content=[dict(type="text",text="报告")]))
+        with patch("tools.agent.agent_stream.cli_events",side_effect=fake):
+            self.assertTrue(await self.run_at())
+            args = self.p,self.path,self.now,self.pool
+            self.assertFalse(await daily.once(*args,backfill=True))
+            self.assertTrue(await daily.once(*args,backfill=True,rerun=True))
+            self.assertFalse(await self.run_at())
+            versions = daily.published(self.p,archive=True)
+            self.assertEqual(len(versions),2)
+            self.assertGreater(versions[0]["id"],versions[1]["id"])
+            self.assertTrue(daily.prepare(*args,backfill=True,rerun=True))
+            self.assertFalse(daily.prepare(*args,backfill=True,rerun=True))
+
     async def test_failed_is_not_report(self):
         async def fake(*args):
             yield dict(type="message_end",message=dict(role="assistant",stopReason="length",content=[]))

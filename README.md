@@ -14,6 +14,51 @@ Windows 可直接双击根目录的 [restart.cmd](restart.cmd)，或在 PowerShe
 
 打开 [http://127.0.0.1:8774](http://127.0.0.1:8774/)。前台运行时按 Ctrl+C 停止。端口被占用时可在命令末尾加 `--port 8775`。
 
+## 开发与发布
+
+本地在 `dev` 开发，正式版跟随 `main`。先按下文的首次安装步骤准备 Windows 环境，复制 database/.env.example 到 database/.env 并填写本地密钥。默认是开发模式，采集和日报都不会自动运行。手动调试仍可能产生费用。
+
+| 本地命令 | 用途 |
+|---|---|
+| `.\restart.cmd` | 启动或重启本地实例 |
+| `.\sync_data.cmd` | 仅将服务器 market.sqlite 的在线快照下载到本地，校验 SHA-256 和完整性后更新。原行情保存在本地 database/data/backups |
+| `.\deploy.cmd` | 从无未提交修改的 dev 发布，验收通过后快进 main，原子推送两个分支，上传同版本 Git 包并部署 |
+
+先用 `git add` 和 `git commit` 提交要发布的文件。脚本依赖已配置的 GitHub 和 SSH 别名 tx-jianmu-01。遇到分支分叉、测试失败或服务器有任务运行时会停止，排除原因后重新执行。GitHub 更新早于服务器切换，部署失败不会回退 GitHub。发布不上传本地 .env 和业务数据库。
+
+| 配置项 | 本地 database/.env | 服务器 LeaderStock-config/.env |
+|---|---|---|
+| LEADER_ENV | development | production |
+| LEADER_DATA_DIR | database/data | /home/ubuntu/project/LeaderStock-data |
+| LEADER_SCHEDULER | false | true |
+| LEADER_DAILY | false | true |
+| LEADER_PORT | 8774 | 8774 |
+
+操作系统环境变量优先。可用 LEADER_CONFIG_FILE 指向其他配置。生产数据路径必须在代码目录之外。共享技能随 Git 更新，用户自定义和已进化技能不会被覆盖。后端 Profile.save_evolved_skill 按期望版本写入，旧版本进入相应用户库的 skill_revisions，仅在首次写入进化技能时建表。
+
+## Ubuntu 正式环境
+
+服务器使用 ubuntu 账号，项目父目录为 /home/ubuntu/project。LeaderStock 指向 LeaderStock-releases 中的当前 Git 版本，LeaderStock-previous 指向上一版。各版本隔离安装 Python、Node 和 pi 依赖。服务使用 systemd，监听 127.0.0.1:8774。LeaderStock-data 存放数据库、激活码和业务日志，LeaderStock-config 存放正式配置，LeaderStock-backups 存放每日北京时间 03:15 和发布切换前的私有快照。备份排除已登录会话。旧版本和备份保留在同一服务器，需关注剩余空间并另做异机备份。
+
+发布脚本针对现有服务器，首次执行时迁移原部署。每次发布先在新目录构建和离线验收，再检查任务、停止旧服务、备份、切换、启动和检查登录与鉴权。健康检查失败会尝试恢复旧代码。回退不会覆盖数据库，涉及不向后兼容的表结构变更需另行评估数据恢复。
+
+```bash
+cd /home/ubuntu/project/LeaderStock
+systemctl status leaderstock leaderstock-backup.timer
+journalctl -u leaderstock -f
+sudo systemctl restart leaderstock
+# 以下为按需操作
+.venv/bin/python -m testscript.backup
+sh testscript/rerun_daily.sh 2026-12-29
+bash testscript/rollback.sh
+```
+
+在本地另开终端保持 SSH 隧道运行，浏览器访问 http://127.0.0.1:18774/login 。
+
+```powershell
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18774:127.0.0.1:8774 tx-jianmu-01
+```
+
 ## 模型运行配置
 
 统一编辑 [tools/agent/runtime.json](tools/agent/runtime.json)。保存后运行 `.\.venv\Scripts\python.exe -X utf8 -m tools.agent.runtime` 检查字段、类型和取值。Web 服务重启后加载新配置，单独启动的日报、补录或命令行进程在下次启动时读取。运行中的任务继续使用启动时的设置。密钥、服务地址和模型名称沿用 `database/.env`。

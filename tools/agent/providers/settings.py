@@ -4,7 +4,7 @@ import re
 
 from dotenv import dotenv_values
 
-from database.paths import ROOT, PI_SOURCE
+from database.paths import CONFIG, PI_SOURCE
 from tools.agent.runtime import runtime
 CLI = PI_SOURCE / "cli.ts"
 BASE = "https://api.siliconflow.cn/v1"
@@ -12,7 +12,7 @@ SEARCH = "https://metaso.cn/api/v1/search"
 
 
 def settings():
-    raw = {**dotenv_values(ROOT / "database/.env", interpolate=False), **os.environ}
+    raw = {**dotenv_values(CONFIG, interpolate=False), **os.environ}
     def get(key, default=""):
         return (raw.get(key) or default).strip()
     base = get("SILICONFLOW_BASE_URL", BASE).rstrip("/")

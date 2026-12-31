@@ -1,6 +1,5 @@
 'use strict';
 const duration=ms=>ms<1000?Math.round(ms)+' 毫秒':(ms/1000).toFixed(1)+' 秒';
-const processMode=()=>$('processMode').value;
 const pageSteps=32;
 function activityHeader(t){
  const a=t.activity,sources=sourceList(t),failed=a.calls.filter(c=>c.failed).length;
@@ -43,13 +42,12 @@ function activityBody(t,limit=pageSteps){
 }
 function activityView(t){
  if(!t.activity)return '';
- const pending=!t.answer&&!t.error;
- const expanded=processMode()==='open'||(processMode()==='auto'&&pending);
- return '<section '+(processMode()==='hide'?'hidden ':'')+'aria-label="思考过程" class="activity '+(pending?'live':t.error?'interrupted':'')+'">'+
-  '<button type="button" class="processToggle" aria-expanded="'+expanded+'"><span class="processSummary">'+activityHeader(t)+'</span>'+
-  '<span class="processAction">'+(expanded?'收起思考过程':'查看思考过程')+'</span></button>'+
-  '<div class="stepPanel" '+(expanded?'':'inert')+'><div><ol tabindex="0" aria-label="研究步骤和资料" data-limit="'+pageSteps+'">'+
-  (expanded?activityBody(t):'')+'</ol></div></div></section>';
+ const pending=!t.answer&&!t.error&&!t.writing;
+ return '<section aria-label="思考过程" class="activity '+(pending?'live':t.error?'interrupted':'')+'">'+
+  '<button type="button" class="processToggle" aria-expanded="'+pending+'"><span class="processSummary">'+activityHeader(t)+'</span>'+
+  '<span class="processAction">'+(pending?'收起思考过程':'查看思考过程')+'</span></button>'+
+  '<div class="stepPanel" '+(pending?'':'inert')+'><div><ol tabindex="0" aria-label="研究步骤和资料" data-limit="'+pageSteps+'">'+
+  (pending?activityBody(t):'')+'</ol></div></div></section>';
 }
 function updateSteps(box,t){
  const list=box.querySelector('ol');
@@ -71,19 +69,7 @@ function refreshActivity(box,t){
  if(box.querySelector('.processToggle').getAttribute('aria-expanded')==='true')updateSteps(box,t);
 }
 if(typeof document!=='undefined'){
- const setting=$('processMode');
- try{
-  const value=localStorage.getItem('leaderstock.processMode');
-  if(['auto','open','hide'].includes(value))setting.value=value;
- }catch{}
  const owner=box=>active.turns[Number(box.closest('.exchange').dataset.turn)];
- setting.onchange=()=>{
-  try{localStorage.setItem('leaderstock.processMode',setting.value)}catch{}
-  for(const box of $('messages').querySelectorAll('.activity')){
-   box.hidden=setting.value==='hide';
-   setExpanded(box,owner(box),setting.value==='open'||(setting.value==='auto'&&box.classList.contains('live')));
-  }
- };
  $('messages').addEventListener('click',e=>{
   const toggle=e.target.closest('.processToggle'),more=e.target.closest('.olderSteps');
   if(!toggle&&!more)return;

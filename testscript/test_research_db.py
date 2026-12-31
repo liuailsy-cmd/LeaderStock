@@ -14,6 +14,16 @@ class ResearchDatabase(unittest.IsolatedAsyncioTestCase):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.p = Profile("local", self.root)
 
+    def test_evolution_survives_restart(self):
+        version = self.p.save_evolved_skill("leader-analysis","新版",6)
+        self.assertEqual(version,7)
+        p = Profile("local",self.root)
+        self.assertIn("新版",[s["body"] for s in p.skills()])
+        with self.assertRaises(ValueError):
+            p.save_evolved_skill("leader-analysis","过期的写入",6)
+        with closing(p.connect()) as c:
+            self.assertEqual(c.execute("SELECT version FROM skill_revisions").fetchone(),(6,))
+
     def test_daily_index_and_current_skills(self):
         from tools.agent.memory.research import publish
         self.p.migrate([dict(turns=[dict(created=57599,question="1"),dict(created=57600,question="2")])])

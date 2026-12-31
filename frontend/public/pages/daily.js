@@ -31,7 +31,9 @@
    const {reports}=await personal('daily?archive=true');
    if(token!==revision)return;
    if(!reports.length){status.textContent='暂无已发布的日报，生成后会在这里显示。';return}
-   dates.replaceChildren(...reports.map(r=>new Option(r.day,r.id)));
+   const counts=new Map();
+   for(const r of reports)counts.set(r.day,(counts.get(r.day)||0)+1);
+   dates.replaceChildren(...reports.map(r=>new Option(counts.get(r.day)>1?r.day+' · 报告 #'+r.id:r.day,r.id)));
    if(reports.some(r=>r.id===id))dates.value=String(id);
    dates.hidden=false;
    await showReport();

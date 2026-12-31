@@ -109,7 +109,9 @@ def reports(profile):
     return dict(account=profile.name,start=START,end=END,threshold=THRESHOLD,runs=result)
 
 
-def prepare(profile,path,now,pool,*,backfill=False):
+def prepare(profile,path,now,pool,*,backfill=False,rerun=False):
+    if rerun and not backfill:
+        raise ValueError("重跑仅供手动补录")
     local = datetime.fromtimestamp(now,ZONE)
     if backfill and (profile.name!="system" or local.date()>datetime.now(ZONE).date()):
         raise ValueError("只能补录系统账号截至今天的日报")
@@ -137,7 +139,7 @@ def prepare(profile,path,now,pool,*,backfill=False):
                      "先聚合再精选少量字段，证据足够即撰写；缺项说明影响，不反复查询。"
                      "请用中文依次写结论、分析、数据完整性、风险，约 800 字。")
     q = Query(action="pi",day=day,question=question,report=True)
-    args = prepare_agent(profile,q,pool,daily=dict(snapshot=snapshot,backfill=backfill,scheduled=None if backfill else local.strftime("%H:%M"),
+    args = prepare_agent(profile,q,pool,daily=dict(snapshot=snapshot,backfill=backfill,rerun=rerun,scheduled=None if backfill else local.strftime("%H:%M"),
                                                  progress=progress,timezone="Asia/Shanghai",
                                                  stale_seconds=runtime.daily_stale_seconds))
     if args:
@@ -145,8 +147,8 @@ def prepare(profile,path,now,pool,*,backfill=False):
     return args
 
 
-async def once(profile,path,now,pool,*,backfill=False):
-    args = await asyncio.to_thread(prepare,profile,path,now,pool,backfill=backfill)
+async def once(profile,path,now,pool,*,backfill=False,rerun=False):
+    args = await asyncio.to_thread(prepare,profile,path,now,pool,backfill=backfill,rerun=rerun)
     if not args:
         return False
     try:

@@ -44,7 +44,9 @@ class Profile:
         for name,path,version in (("research-report",REPORT,4),("leader-analysis",TEMPLATE,6),
                                   ("practical-experience",EXPERIENCE,1)):
             row = c.execute("SELECT body,source,version FROM skills WHERE name=?",(name,)).fetchone()
-            if row and name=="leader-analysis" and row[1]=="user":
+            if row and row[1] != "shared":
+                if name!="leader-analysis" or row[1]!="user":
+                    continue
                 digest = hashlib.sha256(row[0].replace("\r\n","\n").encode()).hexdigest()
                 if digest not in LEGACY_DIGESTS:
                     continue
@@ -52,6 +54,24 @@ class Profile:
             if not row or row!=(body,"shared",version):
                 c.execute("""INSERT OR REPLACE INTO skills VALUES(?,?,?,1,unixepoch(),'shared')""",
                           (name,version,body))
+
+    def save_evolved_skill(self,name,body,expected_version):
+        """Keep previous revisions only for profiles that opt into evolution."""
+        if not body.strip() or name not in {"leader-analysis","research-report","practical-experience"}:
+            raise ValueError("技能名称或内容无效")
+        with closing(self.connect()) as c,c:
+            c.execute("BEGIN IMMEDIATE")
+            row = c.execute("SELECT version,body,source FROM skills WHERE name=?", (name,)).fetchone()
+            if not row or row[0]!=expected_version or row[2] not in ("shared","evolved"):
+                raise ValueError("技能已变更或由用户维护")
+            if body == row[1]:
+                return row[0]
+            c.execute("""CREATE TABLE IF NOT EXISTS skill_revisions(
+                name TEXT, version INTEGER, body TEXT, source TEXT, PRIMARY KEY(name,version))""")
+            c.execute("INSERT INTO skill_revisions VALUES(?,?,?,?)",(name,*row))
+            c.execute("""UPDATE skills SET body=?,source='evolved',version=version+1,created=unixepoch()
+                         WHERE name=?""",(body,name))
+            return row[0]+1
 
     def skills(self):
         with closing(self.connect()) as c,c:
@@ -89,10 +109,10 @@ class Profile:
                 # One writer wins even if a second scheduler starts at the same time.
                 c.execute("BEGIN IMMEDIATE")
                 if daily.get("backfill") and self.name=="system":
-                    # Explicit repair may supersede a failed attempt, never a live or successful one.
+                    # Only an explicit manual rerun may add a new version after success.
                     if c.execute("""SELECT 1 FROM turns t LEFT JOIN research_workspaces w ON w.turn_id=t.id
-                            WHERE t.research_day=? AND (w.state IS NULL OR w.state='completed'
-                            OR (w.state='running' AND w.updated>=unixepoch()-?))""",(t["day"],daily["stale_seconds"])).fetchone():
+                            WHERE t.research_day=? AND (w.state IS NULL OR (w.state='completed' AND ?=0)
+                            OR (w.state='running' AND w.updated>=unixepoch()-?))""",(t["day"],int(bool(daily.get("rerun"))),daily["stale_seconds"])).fetchone():
                         return None
                 elif c.execute("SELECT 1 FROM turns WHERE research_day=?",(t["day"],)).fetchone():
                     return None

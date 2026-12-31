@@ -45,3 +45,9 @@ const group={rows:[{name:'甲'.repeat(210),code:'<script>'}],total:35,offset:1};
 assert.equal(Array.from(page.evidencePreview([group])).length,201);
 assert.doesNotMatch(page.evidenceTable(group,0),/<script>/);
 assert.match(page.evidenceTable(group,0),/匹配 35 条/);
+
+const activity={calls:[],steps:[],stage:'分析研究问题'};
+assert.match(page.activityView({activity}),/aria-expanded="true"/);
+for(const state of [{writing:true},{answer:'已完成'},{error:'已中断'}]){
+ assert.match(page.activityView({activity,...state}),/aria-expanded="false"/);
+}

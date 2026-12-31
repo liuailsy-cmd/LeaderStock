@@ -10,13 +10,13 @@ import time
 from contextlib import closing
 from urllib.request import build_opener, ProxyHandler
 
-from database.paths import ROOT, USERS, MARKET_DB
+from database.paths import ROOT, USERS, MARKET_DB, DATA, PORT
 from tools.agent.runtime import runtime
 from tools.server.main import build_app  # Verify server imports before stopping the current service.
 
 PYTHON = ROOT / ".venv/Scripts/python.exe"
-URL = "http://127.0.0.1:8774"
-LOGS = ROOT / "database/data/logs"
+URL = f"http://127.0.0.1:{PORT}"
+LOGS = DATA / "logs"
 
 
 def powershell(code):
@@ -41,12 +41,12 @@ def listener():
             @{pid=$p.ProcessId; parent=$p.ParentProcessId; cmd=$p.CommandLine;
               launcher=$parent.CommandLine; created=$p.CreationDate.Ticks} | ConvertTo-Json -Compress
         }
-    """)
+    """.replace("8774", str(PORT)))
     return json.loads(raw) if raw else None
 
 
 def belongs_to_project(info):
-    args = r"\s+(?:-X\s*utf8\s+)?-m\s+tools\.server\.main(?:\s+--port(?:=|\s+)8774)?\s*"
+    args = r"\s+(?:-X\s*utf8\s+)?-m\s+tools\.server\.main(?:\s+--port(?:=|\s+)8774)?\s*".replace("8774", str(PORT))
     direct = r'"?' + re.escape(str(PYTHON)) + r'"?' + args
     command = info["cmd"] or ""
     return bool(re.fullmatch(direct,command,re.I) or (
@@ -73,7 +73,7 @@ def main():
     info = listener()
     if info:
         if not belongs_to_project(info):
-            raise RuntimeError(f"8774 端口由其他服务或无法核实的进程占用（PID {info['pid']}），已保留该进程。")
+            raise RuntimeError(f"{PORT} 端口由其他服务或无法核实的进程占用（PID {info['pid']}），已保留该进程。")
         if busy() and input("检测到运行中的研究或采集，重启可能中断任务。输入 Y 继续，回车取消：").strip().lower()!="y":
             print("已取消，原服务保持运行。")
             return
